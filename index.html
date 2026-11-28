@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="so"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caalamu Siqaar App-ka Maamulaha</title>
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--tx:#12201d;--mu:#62736f;--pr:#2bb59b;--onpr:#06241e;--bad:#e8605f;--hd:#0c3f38;--bd:#d7e2df}
+@media(prefers-color-scheme:dark){:root{--bg:#101a18;--card:#18272a;--tx:#e8f2ef;--mu:#8ba39d;--bd:#2a3d3a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif}
+header{background:var(--hd);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;border-radius:0 0 22px 22px}
+header h1{font-size:18px;margin:0}main{max-width:760px;margin:0 auto;padding:14px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;max-width:760px;margin:0 auto}
+nav button,.chip{border:0;border-radius:14px;padding:10px 14px;background:var(--card);color:var(--pr);font-weight:600;white-space:nowrap;cursor:pointer}
+nav button.on,.chip.on{background:var(--pr);color:var(--onpr)}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;border:1px solid var(--bd)}
+.card small{color:var(--mu);display:block}
+input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;margin:4px 0 10px}
+.btn{border:0;border-radius:14px;padding:12px 16px;background:var(--pr);color:var(--onpr);font-weight:700;cursor:pointer;width:100%;margin:6px 0}
+.btn.soft{background:var(--card);color:var(--pr);border:1px solid var(--bd)}.btn.bad{background:var(--bad);color:#fff}.btn.sm{width:auto;padding:8px 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.row>*{flex:1}
+.muted{color:var(--mu);font-size:13px}h3{margin:16px 0 4px}
+#dlg{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
+#dlg .box{background:var(--card);border-radius:20px;padding:16px;width:100%;max-width:520px;max-height:88vh;overflow:auto}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--hd);color:#fff;padding:12px 18px;border-radius:14px;display:none;z-index:30}
+</style></head><body>
+<header><h1>Caalamu Siqaar App-ka Maamulaha</h1><button class="chip" id="out" style="display:none">Ka bax</button></header>
+<nav id="nav"></nav><main id="app"></main>
+<div id="dlg"><div class="box" id="box"></div></div><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const LS=localStorage,SS=sessionStorage;
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let url=LS.url||"",pw=SS.pw||"";
+const TABS=["Students","Marks","Attendance","Homework","Timetable","Notices","Events","Fees","Messages"];
+const NAMES={Students:"Ardayda",Marks:"Natiijooyinka",Attendance:"Imaanshaha",Homework:"Shaqada Guriga",Timetable:"Jadwalka",Notices:"Ogeysiisyada",Events:"Dhacdooyinka",Fees:"Lacagaha",Messages:"Fariimaha Waalidka"};
+let view="Students";
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",2600)}
+async function api(action,kw={}){
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({action,pw},kw))});
+  const j=await r.json();
+  if(j&&(j.error||j.ok===false)){throw new Error(String(j.error||j.message||"Error"))}
+  return j&&j.data!==undefined&&!j.rows?j.data:j;
+}
+function dlg(html){$("#box").innerHTML=html;$("#dlg").style.display="flex"}
+function close(){$("#dlg").style.display="none"}
+$("#dlg").onclick=e=>{if(e.target.id==="dlg")close()};
+function askPw(then){
+  dlg(`<h3>Xaqiiji Erayga Sirta</h3><input id="p" type="password" placeholder="Erayga sirta"><div class="row"><button class="btn soft" onclick="close()">Jooji</button><button class="btn" id="g">Haa</button></div>`);
+  $("#g").onclick=()=>{if($("#p").value===pw){close();then()}else toast("Erayga sirta waa khalad")};
+}
+function warn2(t1,t2,then){
+  dlg(`<h3>Digniin</h3><p>${t1}</p><div class="row"><button class="btn soft" onclick="close()">Maya</button><button class="btn bad" id="y1">Haa</button></div>`);
+  $("#y1").onclick=()=>{dlg(`<h3>\u26A0 Digniin !</h3><p>${t2}</p><div class="row"><button class="btn soft" onclick="close()">Maya</button><button class="btn bad" id="y2">Haa</button></div>`);$("#y2").onclick=()=>{close();then()}};
+}
+/* ---------- bin ---------- */
+const binGet=()=>{try{return JSON.parse(LS.bin||"[]")}catch(e){return[]}};
+const binSet=b=>LS.bin=JSON.stringify(b.slice(-2000));
+function binAdd(tab,row,extra){const v={};for(const k in row)if(k[0]!=="_")v[k]=row[k];const b=binGet();b.push({k:Date.now()+"-"+b.length,tab,vals:v,extra:extra||{},when:new Date().toISOString().slice(0,16).replace("T"," ")});binSet(b)}
+/* ---------- login ---------- */
+function login(){
+  $("#out").style.display="none";$("#nav").innerHTML="";
+  $("#app").innerHTML=`<div class="card" style="display:block;cursor:default"><h2>Gelitaanka Maamulaha</h2>
+  ${url?"":`<label class="muted">Linkiga dugsiga (mar keliya)</label><textarea id="u" rows="3"></textarea>`}
+  <label class="muted">Erayga sirta</label><input id="pw" type="password">
+  <button class="btn" id="go">Fur</button></div>`;
+  $("#go").onclick=async()=>{
+    if(!url){const u=$("#u").value.trim();if(!u.startsWith("http"))return toast("Linkigu waa khalad");url=u}
+    pw=$("#pw").value;
+    try{await api("login");LS.url=url;SS.pw=pw;shell()}catch(e){pw="";toast("Gelitaanku wuu fashilmay: "+e.message)}
+  };
+}
+$("#out").onclick=()=>{SS.pw="";pw="";login()};
+function shell(){
+  $("#out").style.display="";
+  $("#nav").innerHTML=TABS.map(t=>`<button data-t="${t}" class="${t===view?"on":""}">${NAMES[t]}</button>`).join("")+`<button data-t="Bin" class="${view==="Bin"?"on":""}">Godka Qashinka</button><button data-t="Set" class="${view==="Set"?"on":""}">Dejinta</button>`;
+  document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{view=b.dataset.t;shell()});
+  if(view==="Students")students();else if(view==="Marks")marks();else if(view==="Bin")bin();else if(view==="Set")settings();else table(view);
+}
+const fmt=r=>Object.keys(r).filter(k=>k[0]!=="_").map(k=>r[k]).filter(x=>x!=="").slice(0,4).join("  -  ");
+/* ---------- form for any row ---------- */
+function form(tab,headers,row,after){
+  const hs=headers.filter(h=>h[0]!=="_");
+  dlg(`<h3>${NAMES[tab]||tab}</h3>`+hs.map(h=>`<label class="muted">${esc(h)}</label><input data-h="${h}" value="${esc(row?row[h]:"")}">`).join("")+
+   `<div class="row"><button class="btn soft" onclick="close()">Jooji</button>${row?`<button class="btn bad" id="del">Tirtir</button>`:""}<button class="btn" id="sv">Kaydi</button></div>`);
+  $("#sv").onclick=async()=>{const v={};document.querySelectorAll("#box input").forEach(i=>v[i.dataset.h]=i.value);
+    try{await api("upsert",{tab,values:v,row:row?row._row:null});close();toast("Waa la kaydiyay");after()}catch(e){toast(e.message)}};
+  if(row)$("#del").onclick=()=>delRow(tab,row,after);
+}
+function delRow(tab,row,after){
+  askPw(async()=>{try{
+    if(tab==="Students"){
+      warn2("Waxaad tirtirayaa ardayga iyo xogtiisa. Godka Qashinka ayaa lagu soo celin karaa. Ma hubtaa?","Markale Ma Hubtaa Inaad Rabto Inaad Tirtirto Ardaygan?",async()=>{
+        const ex={};for(const t of ["Marks","Attendance","Fees","Messages"]){const r=await api("list",{tab:t,q:"",where:{id:String(row.id)},limit:2000});if(r.rows.length)ex[t]=r.rows.map(x=>{const o={};for(const k in x)if(k[0]!=="_")o[k]=x[k];return o})}
+        binAdd("Students",row,ex);await api("delete_student",{id:String(row.id)});toast("Waa la tirtiray");close();after()});
+    }else{binAdd(tab,row);await api("delete",{tab,row:row._row});toast("Waa la tirtiray");close();after()}
+  }catch(e){toast(e.message)}});
+}
+/* ---------- students ---------- */
+async function students(){
+  const A=$("#app");A.innerHTML=`<div class="row"><input id="q" placeholder="Raadi magac ama ID"><button class="btn sm" id="sq">Raadi</button></div><div id="ch" class="row" style="flex-wrap:nowrap;overflow-x:auto"></div><button class="btn soft" id="add">Ku Dar Arday</button><div id="ls" class="muted">Waa la soo raraayaa...</div>`;
+  let all=[],cls="";
+  const draw=()=>{const q=$("#q").value.trim().toLowerCase();
+    const labs=[...new Set(all.map(s=>(s.class+" "+s.section).trim()))].sort();
+    $("#ch").innerHTML=[["","Fasalada Dhan"],...labs.map(x=>[x,x])].map(([v,l])=>`<button class="chip ${cls===v?"on":""}" data-v="${esc(v)}">${esc(l)}</button>`).join("");
+    document.querySelectorAll("#ch .chip").forEach(b=>b.onclick=()=>{cls=b.dataset.v;draw()});
+    const l=all.filter(s=>(!cls||(s.class+" "+s.section).trim()===cls)&&(!q||(s.name+" "+s.id).toLowerCase().includes(q)));
+    $("#ls").innerHTML=`<p>${l.length} arday</p>`+l.map(s=>`<div class="card" data-id="${esc(s.id)}"><div>${esc(s.name)}<small>ID ${esc(s.id)} - ${esc(s.class)} ${esc(s.section)}</small></div>&rsaquo;</div>`).join("");
+    document.querySelectorAll("#ls .card").forEach(c=>c.onclick=()=>form("Students",hd,all.find(s=>String(s.id)===c.dataset.id),students));};
+  let hd=["id","pin","name","class","section","gender","parent_name","parent_phone","note"];
+  try{const r=await api("list",{tab:"Students",q:"",where:{},limit:2000});all=r.rows;hd=r.headers||hd;draw()}catch(e){$("#ls").textContent=e.message}
+  $("#q").oninput=draw;$("#sq").onclick=draw;$("#add").onclick=()=>form("Students",hd,null,students);
+}
+/* ---------- generic tables ---------- */
+async function table(tab){
+  const A=$("#app");A.innerHTML=`<div class="row"><input id="q" placeholder="Raadi"><button class="btn sm" id="sq">Raadi</button></div><button class="btn soft" id="add">Ku dar</button><div id="ls" class="muted">Waa la soo raraayaa...</div>`;
+  let hd=[];const load=async()=>{try{const r=await api("list",{tab,q:$("#q").value.trim(),where:{},limit:300});hd=r.headers;
+    $("#ls").innerHTML=`<p>${r.total} saf</p>`+r.rows.map((x,i)=>`<div class="card" data-i="${i}"><div>${esc(fmt(x))}</div>&rsaquo;</div>`).join("");
+    document.querySelectorAll("#ls .card").forEach(c=>c.onclick=()=>form(tab,hd,r.rows[c.dataset.i],load))}catch(e){$("#ls").textContent=e.message}};
+  $("#sq").onclick=load;$("#add").onclick=()=>form(tab,hd,null,load);load();
+}
+/* ---------- marks: grouped by student ---------- */
+async function marks(){
+  const A=$("#app");A.innerHTML=`<button class="btn soft" id="add">Ku dar</button><div id="ch" class="row" style="flex-wrap:nowrap;overflow-x:auto"></div><div id="so" class="row" style="flex-wrap:nowrap"></div><div id="ls" class="muted">Waa la soo raraayaa...</div>`;
+  let st={},rows=[],hd=[],cls="",mode="name",asc=true;
+  try{const s=await api("list",{tab:"Students",q:"",where:{},limit:2000});s.rows.forEach(x=>st[String(x.id)]={n:x.name,c:(x.class+" "+x.section).trim()});
+    const m=await api("list",{tab:"Marks",q:"",where:{},limit:3000});rows=m.rows;hd=m.headers}catch(e){$("#ls").textContent=e.message;return}
+  const num=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)?-1:n};
+  const draw=()=>{
+    const labs=[...new Set(Object.values(st).map(x=>x.c))].sort();
+    $("#ch").innerHTML=[["","Fasalada Dhan"],...labs.map(x=>[x,x])].map(([v,l])=>`<button class="chip ${cls===v?"on":""}" data-v="${esc(v)}">${esc(l)}</button>`).join("");
+    document.querySelectorAll("#ch .chip").forEach(b=>b.onclick=()=>{cls=b.dataset.v;draw()});
+    $("#so").innerHTML=[["name","Magac "+(asc?"A-Z":"Z-A")],["high","Ugu Sarreeya"],["low","Ugu Hooseeya"]].map(([v,l])=>`<button class="chip ${mode===v?"on":""}" data-m="${v}">${l}</button>`).join("");
+    document.querySelectorAll("#so .chip").forEach(b=>b.onclick=()=>{if(b.dataset.m==="name")asc=mode==="name"?!asc:true;mode=b.dataset.m;draw()});
+    const seen=new Set(),g={};
+    rows.forEach(r=>{const k=[r.id,r.exam,r.subject,r.mark,r.max].join("|");if(seen.has(k))return;seen.add(k);
+      if(cls&&(st[String(r.id)]||{}).c!==cls)return;(g[r.id]=g[r.id]||[]).push(r)});
+    let ids=Object.keys(g);const nm=i=>(st[i]||{}).n||("ID "+i);
+    if(mode==="name"){ids.sort((a,b)=>nm(a).toLowerCase().localeCompare(nm(b).toLowerCase()));if(!asc)ids.reverse();ids.forEach(i=>g[i].sort((a,b)=>String(a.subject).localeCompare(String(b.subject))))}
+    else{const hi=mode==="high";ids.forEach(i=>g[i].sort((a,b)=>hi?num(b.mark)-num(a.mark):num(a.mark)-num(b.mark)));
+      ids.sort((a,b)=>hi?num(g[b][0].mark)-num(g[a][0].mark):num(g[a][0].mark)-num(g[b][0].mark))}
+    $("#ls").innerHTML=ids.map((i,n)=>`<h3>${n+1}) ${esc(nm(i))}</h3>`+g[i].map(r=>`<div class="card" data-r="${r._row}"><div>${esc(r.subject)} ${esc(r.mark)} / ${esc(r.max)}<small>${esc(r.exam)}</small></div>&rsaquo;</div>`).join("")).join("");
+    document.querySelectorAll("#ls .card").forEach(c=>c.onclick=()=>form("Marks",hd,rows.find(r=>String(r._row)===c.dataset.r),marks));
+  };
+  $("#add").onclick=()=>form("Marks",hd,null,marks);draw();
+}
+/* ---------- recycle bin ---------- */
+function bin(){
+  const A=$("#app"),b=binGet().reverse();
+  if(!b.length){A.innerHTML=`<p class="muted" style="text-align:center;margin-top:60px">Godka Qashinku Waa Maranyahay</p>`;return}
+  A.innerHTML=`<div class="row"><button class="btn soft" id="ra">Soo Celi Dhammaan</button><button class="btn bad" id="ea">Faaruqi Qashinka</button></div>`+
+   b.map(e=>{const n=Object.values(e.extra||{}).reduce((s,x)=>s+x.length,0);return `<div class="card" style="display:block;cursor:default"><div>${e.tab==="Students"?"Arday: "+esc(e.vals.name)+" (+"+n+")":esc(e.tab)+": "+esc(fmt(e.vals))}</div><small class="muted">${esc(e.when)}</small>
+   <div class="row"><button class="btn soft sm" data-a="r" data-k="${e.k}">Soo Celi</button><button class="btn bad sm" data-a="d" data-k="${e.k}">Tirtir</button></div></div>`}).join("");
+  const restore=async list=>{try{for(const e of list){await api("upsert",{tab:e.tab,values:e.vals,row:null});for(const t in (e.extra||{}))for(const v of e.extra[t])await api("upsert",{tab:t,values:v,row:null})}
+    const ks=new Set(list.map(e=>e.k));binSet(binGet().filter(e=>!ks.has(e.k)));toast("Waa la soo celiyay");bin()}catch(x){toast(x.message)}};
+  const purge=list=>askPw(()=>warn2("Ogow: Markaad Tirtirto, Dib Dambe Uma Arkaysid. Ma Hubtaa Inaad Rabto Inaad Tirtirto?","Markale Ma Hubtaa Inaad Rabto Inaad Tirtirto?<br><b>!!! Tallaabadan dib looma celin karo !!!</b>",()=>{const ks=new Set(list.map(e=>e.k));binSet(binGet().filter(e=>!ks.has(e.k)));close();bin()}));
+  $("#ra").onclick=()=>restore(b);$("#ea").onclick=()=>purge(b);
+  document.querySelectorAll("#app [data-k]").forEach(x=>x.onclick=()=>{const e=b.find(y=>y.k===x.dataset.k);x.dataset.a==="r"?restore([e]):purge([e])});
+}
+/* ---------- settings ---------- */
+function settings(){
+  $("#app").innerHTML=`<div class="card" style="display:block;cursor:default"><h3>Bedel Linkiga Dugsiga</h3><textarea id="u" rows="3">${esc(url)}</textarea><button class="btn" id="sv">Kaydi</button><button class="btn soft" id="ts">Tijaabi xiriirka</button></div>`;
+  $("#sv").onclick=()=>askPw(()=>{const u=$("#u").value.trim();if(!u.startsWith("http"))return toast("Linkigu waa khalad");url=u;LS.url=u;toast("Waa la kaydiyay")});
+  $("#ts").onclick=async()=>{try{await api("ping");toast("Xiriirku wuu shaqeeyaa")}catch(e){toast("Xiriir ma jiro")}};
+}
+pw&&url?shell():login();
+</script></body></html>
