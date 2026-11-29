@@ -26,7 +26,7 @@ h3{margin:16px 0 4px}table{width:100%;border-collapse:collapse}td{padding:6px 4p
 #dlg{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
 #dlg .box{background:var(--card);border-radius:20px;padding:16px;width:100%;max-width:520px;max-height:88vh;overflow:auto}
 #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--hd);color:#fff;padding:12px 18px;border-radius:14px;display:none;z-index:30}
-</style></head><body>
+.hero{background:var(--pr);color:var(--onpr);border-radius:26px;padding:22px 20px;margin:6px 0}.hero small{color:var(--onpr);font-size:16px}.hero h1{margin:4px 0;font-size:30px}.sec{color:var(--mu);font-size:18px;margin:18px 4px 8px}.t2{background:var(--card);border-radius:22px;padding:16px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;font-weight:600;cursor:pointer;min-height:132px;font-size:15px}.ic{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center}.ic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.sts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.st{background:var(--card);border-radius:22px;padding:18px 6px;text-align:center}.st b{display:block;font-size:44px;font-weight:400}.st span{color:var(--mu);font-size:15px}.cav{width:64px;height:64px;border-radius:50%;background:#2bb59b33;color:var(--pr);display:flex;align-items:center;justify-content:center;flex:none}.cav svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2}</style></head><body>
 <header><button id="bk" style="display:none">&lsaquo;</button><h1 id="ti">Caalamu Siqaar App-ka Maamulaha</h1><button id="out" style="display:none;font-size:14px">Ka bax</button></header>
 <main id="app"></main><nav id="nav" style="display:none"></nav>
 <div id="dlg"><div class="box" id="box"></div></div><div id="toast"></div>
@@ -118,29 +118,41 @@ function login(kind){
   kind=kind||"mgr";hist=[];$("#nav").style.display="none";$("#out").style.display="none";$("#bk").style.display="none";title("Caalamu Siqaar App-ka Maamulaha");
   $("#app").innerHTML=`<div class="chips"><button class="chip ${kind==="mgr"?"on":""}" id="tm">Maamule</button><button class="chip ${kind==="t"?"on":""}" id="tt">Macallin</button></div><div class="card">${kind==="mgr"?
   `<h2>Gelitaanka Maamulaha</h2>${url?"":`<label class="muted">Linkiga dugsiga (mar keliya)</label><textarea id="u" rows="3"></textarea>`}<label class="muted">Erayga sirta</label><input id="pw" type="password"><button class="btn" id="go">Fur</button>`:
-  `<h2>Gelitaanka Macallinka</h2><label class="muted">ID</label><input id="tid"><label class="muted">PIN</label><input id="tpin" type="password"><button class="btn" id="go">Fur</button>`}</div>`;
-  $("#tm").onclick=()=>login("mgr");$("#tt").onclick=()=>login("t");
-  $("#go").onclick=async()=>{
-    if(kind==="mgr"){
-      if(!url){const u=$("#u").value.trim();if(!u.startsWith("http"))return toast("Linkigu waa khalad");url=u}
-      pw=$("#pw").value;
-      try{await api("login");LS.url=url;SS.pw=pw;me=null;SS.removeItem("me");root("home")}catch(e){pw="";toast("Gelitaanku wuu fashilmay: "+e.message)}
-    }else{
-      if(!url||!LS.dpw)return toast("Maamuluhu waa inuu marka hore ogolaado qalabkan (Dejinta)");
-      pw=LS.dpw;
-      try{const st=await staffAll();const d=st.find(x=>String(x.tid)===$("#tid").value.trim()&&String(x.pin)===$("#tpin").value.trim());
-        if(!d)throw new Error("ID ama PIN waa khalad");
-        me=d;SS.pw=pw;SS.me=JSON.stringify(d);root("tview")}catch(e){pw="";toast(e.message)}
-    }};
-}
-async function staffAll(){
-  const r=await list("Config",{},2000);
-  return r.rows.filter(x=>String(x.key).startsWith("staff:")).map(x=>{let d={};try{d=JSON.parse(x.value||"{}")}catch(e){}d._row=x._row;d.pin=String(x.key).slice(6);return d});
-}
-/* ---------------- Home ---------------- */
-SCR.home=()=>{
-  title("Caalamu Siqaar App-ka Maamulaha");
-  const T=[["Ardayda","students"],["Natiijooyinka","marks"],["Imaanshaha","att"],["Lacagaha","t:Fees"],["Jadwalka","t:Timetable"],["Shaqaalaha","staff"],["Godka Qashinka","bin"],["Ogeysiisyada","t:Notices"],["Fariimaha","t:Messages"]];
+  `<h2>Gelitaanka Macallinka</h2><label class="muted">ID</label><input id="tid"><label class="muted">PIN</label><input id="tpin" type="password"><buttconst IC={
+cal:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M9 13l2 2 4-4"/></svg>',
+bars:'<svg viewBox="0 0 24 24"><path d="M6 20V12M12 20V5M18 20V9" stroke-width="4"/></svg>',
+plus:'<svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>',
+bell:'<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg>',
+chat:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>',
+flag:'<svg viewBox="0 0 24 24"><path d="M6 21V4M6 4h12l-3 4 3 4H6"/></svg>',
+grp:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M15 14c3 0 6 1 6 5"/></svg>'};
+window.presetCls="";
+SCR.home=async()=>{
+  title("Home");
+  const A=$("#app");
+  const T=[["Liiska Xaadirinta","cal","#2bb59b","#1d4a43",()=>go("att")],["Gali Dhibcaha","bars","#2bb59b","#1d4a43",()=>go("marks")],["Ku Dar Arday","plus","#6c8cf0","#26345a",async()=>{try{const r=await list("Students",{},5);form("Students",r.headers,null,()=>go("students"))}catch(e){toast(e.message)}}],
+   ["Dir Ogeysiis","bell","#e8b93a","#463d22",()=>go("table","Notices")],["Fariin U<br>Dir Waalid","chat","#6c8cf0","#26345a",()=>go("table","Messages")],["Dhacdooyinka","flag","#e8605f","#4a2b2b",()=>go("table","Events")]];
+  A.innerHTML=`<div class="hero"><small>Soo dhawoow</small><h1 id="sn">...</h1><small id="sy"></small></div><div class="sec">Howlaha degdegga ah</div>
+  <div class="grid">${T.map((t,i)=>`<div class="t2" data-i="${i}"><div class="ic" style="background:${t[3]};color:${t[2]}">${IC[t[1]]}</div><div>${t[0]}</div></div>`).join("")}</div>
+  <div class="sts"><div class="st"><b id="n1" style="color:#2bb59b">-</b><span>Arday</span></div><div class="st"><b id="n2" style="color:#6c8cf0">-</b><span>Fasalo</span></div><div class="st"><b id="n3" style="color:#e8b93a">-</b><span>Imaanshaha<br>maanta</span></div></div>
+  <div id="nt" style="text-align:center;color:#e8b93a;font-size:20px;margin:8px 0"></div><div class="sec">Fasalada</div><div id="cl"></div>
+  <div class="card"><h3 style="margin-top:0">Gelitaanka Macallinka</h3><label class="muted">ID</label><input id="tid"><label class="muted">PIN</label><input id="tpin" type="password"><button class="btn" id="tg">Fur Aragtida Macallinka</button></div>`;
+  $$(".t2").forEach(t=>t.onclick=()=>T[t.dataset.i][4]());
+  $("#tg").onclick=async()=>{try{const st=await staffAll();const d=st.find(x=>String(x.tid)===$("#tid").value.trim()&&String(x.pin)===$("#tpin").value.trim());
+    if(!d)return toast("ID ama PIN waa khalad");me=d;prev=true;SS.me=JSON.stringify(d);root("tview")}catch(e){toast(e.message)}};
+  try{
+    const [cf,sr,at]=await Promise.all([list("Config",{},2000),list("Students",{},2000),list("Attendance",{},3000).catch(()=>({rows:[]}))]);
+    const cfg={};cf.rows.forEach(x=>cfg[x.key]=x.value);
+    $("#sn").textContent=cfg.school_name||"";$("#sy").textContent=cfg.school_year||"";
+    const cls={};sr.rows.forEach(x=>{const k=clsOf(x);if(k)cls[k]=(cls[k]||0)+1});
+    $("#n1").textContent=sr.rows.length;$("#n2").textContent=Object.keys(cls).length;
+    const d=today(),tr=at.rows.filter(x=>x.date===d);
+    if(tr.length){$("#n3").textContent=Math.round(100*tr.filter(x=>x.status==="P").length/tr.length)+"%"}else $("#nt").textContent="Weli lama qaadin";
+    $("#cl").innerHTML=Object.keys(cls).sort().map(k=>`<div class="card tap" data-k="${esc(k)}"><div style="display:flex;gap:14px;align-items:center"><div class="cav">${IC.grp}</div><div><div style="font-size:20px">${esc(k)}</div><small style="font-size:17px">${cls[k]} arday</small></div></div>&rsaquo;</div>`).join("");
+    $$("#cl .card").forEach(c=>c.onclick=()=>{window.presetCls=c.dataset.k;root("students")});
+  }catch(e){toast(e.message)}
+};
+ const T=[["Ardayda","students"],["Natiijooyinka","marks"],["Imaanshaha","att"],["Lacagaha","t:Fees"],["Jadwalka","t:Timetable"],["Shaqaalaha","staff"],["Godka Qashinka","bin"],["Ogeysiisyada","t:Notices"],["Fariimaha","t:Messages"]];
   $("#app").innerHTML=`<div class="card"><h2 style="margin:4px 0">Soo Dhawow, Maamule</h2><span class="muted">${esc(LS.url?"Xiriirka dugsiga wuu diyaar yahay":"")}</span></div>
   <div class="grid">${T.map(([l,k])=>`<div class="tile" data-k="${k}">${l}</div>`).join("")}</div>
   <div class="card"><h3 style="margin-top:0">Gelitaanka Macallinka</h3><label class="muted">ID</label><input id="tid"><label class="muted">PIN</label><input id="tpin" type="password"><button class="btn" id="tg">Fur Aragtida Macallinka</button></div>`;
@@ -152,7 +164,7 @@ SCR.home=()=>{
 SCR.students=async()=>{
   title("Ardayda");
   const A=$("#app");A.innerHTML=`<div class="row"><input id="q" placeholder="Raadi magac ama ID"><button class="btn sm" id="sq" style="flex:0">Raadi</button></div><div id="ch" class="chips"></div><button class="btn soft" id="add">Ku Dar Arday</button><div id="ls" class="muted">Waa la soo raraayaa...</div>`;
-  let all=[],cls="",hd=["id","pin","name","class","section","gender","parent_name","parent_phone","note"];
+  let all=[],cls=window.presetCls||"",hd=["id","pin","name","class","section","gender","parent_name","parent_phone","note"];
   const draw=()=>{const q=$("#q").value.trim().toLowerCase();
     const labs=[...new Set(all.map(clsOf))].filter(Boolean).sort();
     $("#ch").innerHTML=[["","Fasalada Dhan"],...labs.map(x=>[x,x])].map(([v,l])=>`<button class="chip ${cls===v?"on":""}" data-v="${esc(v)}">${esc(l)}</button>`).join("");
