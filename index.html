@@ -71,7 +71,7 @@ function login(){
 $("#out").onclick=()=>{SS.pw="";pw="";login()};
 function shell(){
   $("#out").style.display="";
-  $("#nav").innerHTML=TABS.map(t=>`<button data-t="${t}" class="${t===view?"on":""}">${NAMES[t]}</button>`).join("")+`<button data-t="Bin" class="${view==="Bin"?"on":""}">Godka Qashinka</button><button data-t="Staff" class="${view===\"Staff\"?\"on\":\"\"}">Shaqaalaha</button><button data-t="Set" class="${view==="Set"?"on":""}">Dejinta</button>`;
+  $("#nav").innerHTML=TABS.map(t=>`<button data-t="${t}" class="${t===view?"on":""}">${NAMES[t]}</button>`).join("")+`<button data-t="Bin" class="${view==="Bin"?"on":""}">Godka Qashinka</button><button data-t="Staff" class="${view==="Staff"?"on":""}">Shaqaalaha</button><button data-t="Set" class="${view==="Set"?"on":""}">Dejinta</button>`;
   document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{view=b.dataset.t;shell()});
   if(view==="Students")students();else if(view==="Marks")marks();else if(view==="Bin")bin();else if(view==="Staff")staff();else if(view==="Set")settings();else table(view);
 }
