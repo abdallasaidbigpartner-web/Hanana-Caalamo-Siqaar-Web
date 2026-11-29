@@ -71,9 +71,9 @@ function login(){
 $("#out").onclick=()=>{SS.pw="";pw="";login()};
 function shell(){
   $("#out").style.display="";
-  $("#nav").innerHTML=TABS.map(t=>`<button data-t="${t}" class="${t===view?"on":""}">${NAMES[t]}</button>`).join("")+`<button data-t="Bin" class="${view==="Bin"?"on":""}">Godka Qashinka</button><button data-t="Set" class="${view==="Set"?"on":""}">Dejinta</button>`;
+  $("#nav").innerHTML=TABS.map(t=>`<button data-t="${t}" class="${t===view?"on":""}">${NAMES[t]}</button>`).join("")+`<button data-t="Bin" class="${view==="Bin"?"on":""}">Godka Qashinka</button><button data-t="Staff" class="${view===\"Staff\"?\"on\":\"\"}">Shaqaalaha</button><button data-t="Set" class="${view==="Set"?"on":""}">Dejinta</button>`;
   document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{view=b.dataset.t;shell()});
-  if(view==="Students")students();else if(view==="Marks")marks();else if(view==="Bin")bin();else if(view==="Set")settings();else table(view);
+  if(view==="Students")students();else if(view==="Marks")marks();else if(view==="Bin")bin();else if(view==="Staff")staff();else if(view==="Set")settings();else table(view);
 }
 const fmt=r=>Object.keys(r).filter(k=>k[0]!=="_").map(k=>r[k]).filter(x=>x!=="").slice(0,4).join("  -  ");
 /* ---------- form for any row ---------- */
@@ -160,6 +160,57 @@ function settings(){
   $("#app").innerHTML=`<div class="card" style="display:block;cursor:default"><h3>Bedel Linkiga Dugsiga</h3><textarea id="u" rows="3">${esc(url)}</textarea><button class="btn" id="sv">Kaydi</button><button class="btn soft" id="ts">Tijaabi xiriirka</button></div>`;
   $("#sv").onclick=()=>askPw(()=>{const u=$("#u").value.trim();if(!u.startsWith("http"))return toast("Linkigu waa khalad");url=u;LS.url=u;toast("Waa la kaydiyay")});
   $("#ts").onclick=async()=>{try{await api("ping");toast("Xiriirku wuu shaqeeyaa")}catch(e){toast("Xiriir ma jiro")}};
+}
+
+const DAYS=["Sabti","Axad","Isniin","Talaado","Arbaco","Khamiis","Jimce"];
+async function staff(){
+  const A=$("#app");A.innerHTML=`<button class="btn soft" id="add">Ku Dar Xubin</button><div id="ls" class="muted">Waa la soo raraayaa...</div>`;
+  let items=[];
+  try{const r=await api("list",{tab:"Config",q:"",where:{},limit:2000});
+    items=r.rows.filter(x=>String(x.key).startsWith("staff:")).map(x=>{let d={};try{d=JSON.parse(x.value||"{}")}catch(e){}d._row=x._row;d.pin=String(x.key).slice(6);return d})}catch(e){$("#ls").textContent=e.message;return}
+  $("#ls").innerHTML=items.length?items.map((d,i)=>`<div class="card" data-i="${i}"><div>${esc(d.name)}<small>${esc(d.role)} - PIN ${esc(d.pin)}</small></div>&rsaquo;</div>`).join(""):"Ma jiraan";
+  document.querySelectorAll("#ls .card").forEach(c=>c.onclick=()=>{const d=items[c.dataset.i];
+    dlg(`<h3>${esc(d.name)}</h3><div class="row"><button class="btn" id="v">Eeg</button><button class="btn soft" id="e">Bedel</button></div>`);
+    $("#v").onclick=()=>{close();staffView(d)};$("#e").onclick=()=>staffForm(d,items)});
+  $("#add").onclick=()=>staffForm(null,items);
+}
+function staffForm(d,items){
+  d=d||{};const yn=k=>`<select data-k="${k}"><option value="yes" ${d[k]==="yes"?"selected":""}>Haa</option><option value="no" ${d[k]!=="yes"?"selected":""}>Maya</option></select>`;
+  dlg(`<h3>Xubin Shaqaale</h3><label class="muted">Magaca</label><input data-k="name" value="${esc(d.name)}"><label class="muted">PIN</label><input data-k="pin" value="${esc(d.pin)}">
+  <label class="muted">Shaqada</label><select data-k="role"><option value="teacher" ${d.role==="teacher"||!d.role?"selected":""}>Macallin</option><option value="secretary" ${d.role==="secretary"?"selected":""}>Xoghaye</option><option value="finance" ${d.role==="finance"?"selected":""}>Lacagaha</option></select>
+  <label class="muted">Fasalada (koma)</label><input data-k="classes" value="${esc(d.classes)}"><label class="muted">Maadooyinka (koma)</label><input data-k="subjects" value="${esc(d.subjects)}">
+  <label class="muted">Wuu Ku Darayaa</label>${yn("can_add")}<label class="muted">Wuu Bedeli Karaa</label>${yn("can_edit")}<label class="muted">Wuu Tirtiri Karaa</label>${yn("can_del")}
+  <div class="row"><button class="btn soft" onclick="close()">Jooji</button>${d._row?`<button class="btn bad" id="dl">Tirtir</button>`:""}<button class="btn" id="sv">Kaydi</button></div>`);
+  const val=()=>{const v={};document.querySelectorAll("#box [data-k]").forEach(i=>v[i.dataset.k]=i.value.trim());return v};
+  $("#sv").onclick=async()=>{const v=val();if(!v.name||!v.pin)return toast("Magac iyo PIN geli");
+    if(items.some(x=>x.pin===v.pin&&x._row!==d._row))return toast("PIN-kan hore ayaa loo isticmaalay");
+    const pin=v.pin;delete v.pin;
+    try{await api("upsert",{tab:"Config",values:{key:"staff:"+pin,value:JSON.stringify(v)},row:d._row||null});close();toast("Waa la kaydiyay");staff()}catch(e){toast(e.message)}};
+  if(d._row)$("#dl").onclick=()=>askPw(async()=>{try{await api("delete",{tab:"Config",row:d._row});close();staff()}catch(e){toast(e.message)}});
+}
+async function staffView(d){
+  const A=$("#app");A.innerHTML="Waa la soo raraayaa...";
+  const nm=String(d.name||"").trim().toLowerCase(),cl=String(d.classes||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+  const mine=t=>{t=String(t||"").trim().toLowerCase();return !!(nm&&t&&(nm.includes(t)||t.includes(nm)))};
+  try{
+    const tt=(await api("list",{tab:"Timetable",q:"",where:{},limit:2000})).rows.filter(x=>mine(x.teacher)).sort((a,b)=>(a.day-b.day)||(a.period-b.period));
+    const st=(await api("list",{tab:"Students",q:"",where:{},limit:2000})).rows.filter(y=>{const l=(y.class+" "+y.section).trim().toLowerCase();return cl.includes(l)||cl.includes(String(y.class).trim().toLowerCase())}).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+    let h=`<button class="btn soft" id="bk">Dib</button><div class="card" style="display:block;cursor:default"><h3>${esc(d.name)}</h3><div class="muted">${esc(d.role)} - PIN ${esc(d.pin)}<br>Fasalada: ${esc(d.classes)}<br>Maadooyinka: ${esc(d.subjects)}<br>Ku dar: ${d.can_add==="yes"?"Haa":"Maya"} - Bedel: ${d.can_edit==="yes"?"Haa":"Maya"} - Tirtir: ${d.can_del==="yes"?"Haa":"Maya"}</div></div><h3>Jadwalka Usbuuca</h3>`;
+    if(!tt.length)h+=`<p class="muted">Jadwal lagu helin</p>`;
+    let cur=null;tt.forEach(x=>{if(x.day!==cur){if(cur!==null)h+="</div>";cur=x.day;h+=`<div class="card" style="display:block;cursor:default"><b>${DAYS[x.day-1]||x.day}</b>`}
+      h+=`<div class="row"><span>${esc(x.time)}</span><span style="flex:2">${esc(x.subject)}</span><span class="muted">${esc(x.class)} ${esc(x.section)}</span></div>`});
+    if(cur!==null)h+="</div>";
+    h+=`<h3>Ardayda (${st.length})</h3>`+st.map((y,i)=>`<div class="card" data-id="${esc(y.id)}"><div>${i+1}) ${esc(y.name)}<small>ID ${esc(y.id)} - ${esc(y.class)} ${esc(y.section)}</small></div>&rsaquo;</div>`).join("");
+    A.innerHTML=h;$("#bk").onclick=staff;
+    A.querySelectorAll(".card[data-id]").forEach(c=>c.onclick=()=>studentMarks(c.dataset.id,d));
+  }catch(e){A.textContent=e.message}
+}
+async function studentMarks(id,d){
+  const A=$("#app");
+  try{const r=await api("list",{tab:"Marks",q:"",where:{id:String(id)},limit:500});
+    A.innerHTML=`<button class="btn soft" id="bk">Dib</button><h3>ID ${esc(id)}</h3>`+r.rows.map((x,i)=>`<div class="card" data-i="${i}"><div>${esc(x.subject)} ${esc(x.mark)} / ${esc(x.max)}<small>${esc(x.exam)}</small></div>&rsaquo;</div>`).join("");
+    $("#bk").onclick=()=>staffView(d);
+    A.querySelectorAll(".card").forEach(c=>c.onclick=()=>form("Marks",r.headers,r.rows[c.dataset.i],()=>studentMarks(id,d)))}catch(e){A.textContent=e.message}
 }
 pw&&url?shell():login();
 </script></body></html>
