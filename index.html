@@ -278,9 +278,24 @@ SCR.staff=async()=>{
   title("Xubnaha Shaqaalaha");const A=$("#app");A.innerHTML=`<p class="muted">Waa la soo raraayaa...</p>`;
   let items=[];try{items=await staffAll()}catch(e){A.textContent=e.message;return}
   A.innerHTML=`<button class="btn" id="add">Ku Dar Macallin (ID iyo PIN)</button><label class="muted">Dooro Macallin</label><select id="sel"><option value="">-- Dooro --</option>${items.map((d,i)=>`<option value="${i}">${esc(d.name)} (${esc(d.tid||"")})</option>`).join("")}</select><div id="tv"></div>`;
-  $("#add").onclick=()=>staffForm(null,items);
+  $("#add").onclick=()=>pickTeacher(items);
   $("#sel").onchange=()=>{const d=items[$("#sel").value];if(d)renderTeacher(d,$("#tv"),items)};
 };
+async function pickTeacher(items){
+  let tt,st;
+  try{tt=(await list("Timetable",{},2000)).rows;st=(await list("Students",{},2000)).rows}catch(e){return toast(e.message)}
+  const info={};
+  tt.forEach(x=>{const n=String(x.teacher||"").trim();if(!n)return;const i=info[n]=info[n]||{s:[],c:[]};
+    const sb=String(x.subject||"").trim(),cl=clsOf(x);if(sb&&!i.s.includes(sb))i.s.push(sb);if(cl&&!i.c.includes(cl))i.c.push(cl)});
+  const names=Object.keys(info).sort(),used=items.map(z=>String(z.name||"").trim().toLowerCase());
+  dlg(`<h3>Dooro Macallin</h3><select id="pt"><option value="">-- Dooro --</option>${names.map(n=>`<option value="${esc(n)}">${esc(n)}${used.includes(n.toLowerCase())?" (la sameeyay)":""}</option>`).join("")}</select><div id="pi" class="muted"></div><div class="row"><button class="btn soft" id="nw">Macallin Cusub</button><button class="btn" id="ok">Sii wad</button></div>`);
+  $("#pt").onchange=()=>{const i=info[$("#pt").value];if(!i){$("#pi").textContent="";return}
+    const n=st.filter(y=>i.c.includes(clsOf(y))).length;
+    $("#pi").innerHTML=`Maadooyin: ${esc(i.s.join(", "))}<br>Fasalo: ${esc(i.c.join(", "))}<br>Arday: ${n}`};
+  $("#nw").onclick=()=>{close();staffForm(null,items)};
+  $("#ok").onclick=()=>{const n=$("#pt").value,i=info[n];if(!i)return toast("Dooro macallin");close();
+    staffForm({name:n,role:"teacher",classes:i.c.join(", "),subjects:i.s.join(", ")},items)};
+}
 function staffForm(d,items){
   d=d||{};const yn=k=>`<select data-k="${k}"><option value="yes" ${d[k]==="yes"?"selected":""}>Haa</option><option value="no" ${d[k]!=="yes"?"selected":""}>Maya</option></select>`;
   dlg(`<h3>Xubin Shaqaale</h3><label class="muted">Magaca</label><input data-k="name" value="${esc(d.name)}"><label class="muted">ID</label><input data-k="tid" value="${esc(d.tid)}"><label class="muted">PIN</label><input data-k="pin" value="${esc(d.pin)}">
